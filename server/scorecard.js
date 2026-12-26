@@ -97,7 +97,8 @@ export function scoreboardFromLatest(latestBall, match, inningsRunsByNumber = {}
       lastUpdated: null,
     };
   }
-  const inningsRuns = inningsRunsByNumber[latestBall.innings] ?? null;
+  // Target in innings 2 is the completed first-innings total + 1.
+  const firstInningsRuns = inningsRunsByNumber[1] ?? null;
   return {
     matchId: match.id,
     innings: latestBall.innings,
@@ -107,7 +108,7 @@ export function scoreboardFromLatest(latestBall, match, inningsRunsByNumber = {}
     legalBalls: latestBall.legal_balls,
     overs: formatOvers(latestBall.legal_balls),
     runRate: runRate(latestBall.total_runs, latestBall.legal_balls),
-    target: latestBall.innings === 2 && inningsRuns !== null ? inningsRuns + 1 : null,
+    target: latestBall.innings === 2 && firstInningsRuns !== null ? firstInningsRuns + 1 : null,
     status: match.status || 'live',
     lastUpdated: latestBall.created_at,
   };

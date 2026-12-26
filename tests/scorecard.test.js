@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyBallToState, bucketForRuns, formatOvers, openPredictionWindow,
-  predictionPoints, runRate, deliveryRuns,
+  predictionPoints, runRate, deliveryRuns, scoreboardFromLatest,
 } from '../server/scorecard.js';
 
 test('bucket boundaries', () => {
@@ -60,4 +60,16 @@ test('prediction window locks when an over starts and advances after 6 legal bal
   assert.equal(openPredictionWindow(ballOver1).over, 2);
   const inningsOver = { innings: 1, match_number: 1, legal_balls: 30, total_wickets: 3 };
   assert.equal(openPredictionWindow(inningsOver, 5).status, 'innings_over');
+});
+
+test('scoreboard exposes first-innings target during the chase', () => {
+  const match = { id: 'demo', status: 'live' };
+  const latest = {
+    innings: 2, match_number: 1, total_runs: 12, total_wickets: 1,
+    legal_balls: 8, created_at: 123,
+  };
+  const board = scoreboardFromLatest(latest, match, { 1: 59 });
+  assert.equal(board.target, 60);
+  assert.equal(board.overs, '1.2');
+  assert.equal(board.runRate, 9);
 });
