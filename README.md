@@ -10,10 +10,12 @@ A real-time cricket match centre built for **India AI Open · Round 2**. One alw
 
 ```bash
 npm install
-cp .env.example .env          # set ADMIN_PASSWORD, optional AI_API_KEY
+cp .env.example .env          # local .env is auto-loaded by server/env.js; paste AI_API_KEY there
 npm run build                 # builds React UI into dist/
 npm start                     # http://localhost:3000  (WS on /ws)
 ```
+
+`.env` is gitignored and auto-loaded locally for development. On Render/Railway, set the same variables in the dashboard instead — `.env` is not needed or committed there.
 
 For local development with hot client reload:
 

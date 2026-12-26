@@ -1,3 +1,4 @@
+import './env.js';
 import { startServer } from './app.js';
 
 process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
