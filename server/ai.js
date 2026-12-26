@@ -430,7 +430,9 @@ export function inningsHighlights(balls, match) {
   const highlights = [];
   if (topBat) highlights.push(`${topBat.name} top-scored with ${topBat.runs} off ${topBat.balls} balls (${topBat.fours} fours, ${topBat.sixes} sixes).`);
   if (topBowl && wicketTakers.length) highlights.push(`${topBowl.name} picked up ${topBowl.wickets} wicket${topBowl.wickets === 1 ? '' : 's'} for ${topBowl.runs} runs.`);
-  if (lastWicket) highlights.push(`Wicket: ${lastWicket.dismissed || lastWicket.batter} fell to ${lastWicket.bowler} in over ${lastWicket.over_number + 1}.`);
+  if (lastWicket) highlights.push(lastWicket.is_wicket && /run out|stumped/i.test(lastWicket.wicket_type || '')
+    ? `Wicket: ${lastWicket.batter} was ${lastWicket.wicket_type} in over ${lastWicket.over_number + 1}.`
+    : `Wicket: ${lastWicket.dismissed || lastWicket.batter} fell to ${lastWicket.bowler} in over ${lastWicket.over_number + 1}.`);
   if (topOver) highlights.push(`Over ${topOver[0] + 1} was the most expensive, yielding ${topOver[1]} runs.`);
   if (biggestBoundary && highlights.length < 3) highlights.push(`${biggestBoundary.batter} hit a ${biggestBoundary.runs} off ${biggestBoundary.bowler}.`);
   if (topBowl && !wicketTakers.length && highlights.length < 3) highlights.push(`${topBowl.name} conceded ${topBowl.runs} runs without taking a wicket.`);
@@ -447,7 +449,8 @@ export async function generateInningsSummary(db, matchId, innings, matchNumber) 
   if (!facts || !balls.length) return null;
   const highlights = inningsHighlights(balls, facts.match);
   const s = facts.score;
-  const fallback = `${facts.match.teamA} posted ${s.runs}/${s.wickets} in ${s.overs} overs. ${highlights.join(' ')}`;
+  const team = innings === 1 ? facts.match.teamA : facts.match.teamB;
+  const fallback = `${team} posted ${s.runs}/${s.wickets} in ${s.overs} overs. ${highlights.join(' ')}`;
   if (!aiEnabled()) return { summary: fallback, highlights };
   const text = await callLLM({
     system: 'Write a 2-sentence innings summary using ONLY the JSON facts. Never invent or compute numbers not in the JSON. No markdown.',

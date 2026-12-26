@@ -163,9 +163,9 @@ export function createSimulator({ db, hub, rng = Math.random, intervalMs = Numbe
     const extraRuns = extraType === 'wide' ? 1 : extraType === 'noball' ? 1 : 0;
     const wicketType = isWicket ? DISMISSALS[Math.floor(rng() * DISMISSALS.length)] : null;
     const dismissed = isWicket
-      ? (wicketType === 'b' || wicketType === 'lbw' || wicketType === 'c & b'
-        ? `${wicketType === 'c & b' ? 'c & b ' : ''}${bowler}`
-        : `${wicketType} ${bowler}`)
+      ? (wicketType === 'run out' || wicketType === 'stumped'
+        ? wicketType
+        : `${wicketType === 'c & b' ? 'c & b ' : ''}${bowler}`)
       : null;
 
     const legalBalls = state.legalBalls + (extraType ? 0 : 1);
