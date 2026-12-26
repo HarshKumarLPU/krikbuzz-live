@@ -13,7 +13,7 @@ import {
 } from './auth.js';
 import { attachHub } from './hub.js';
 import { createSimulator } from './simulator.js';
-import { answerQuestion, buildMatchFacts, moderateChat } from './ai.js';
+import { aiConfig, aiEnabled, answerQuestion, buildMatchFacts, moderateChat } from './ai.js';
 import { openPredictionWindow, scoreboardFromLatest, BUCKETS } from './scorecard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +60,12 @@ export async function createServer(options = {}) {
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
+  });
+
+  // Safe diagnostic (never exposes the key): lets us confirm the LLM adapter is active.
+  app.get('/api/ai/status', (req, res) => {
+    const { provider, model } = aiConfig();
+    res.json({ enabled: aiEnabled(), provider, model: model || null });
   });
 
   app.post('/api/auth/signup', (req, res) => {
