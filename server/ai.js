@@ -352,8 +352,8 @@ export function fallbackCommentary(ball, score) {
   const bowler = ball.bowler;
   const overStr = `${ball.over_number}.${ball.ball_in_over}`;
   if (ball.is_wicket) {
-    const kind = ball.wicket_type ? ` (${ball.wicket_type})` : '';
-    return `WICKET! ${name} ${ball.dismissed || 'is out'}${kind} off ${bowler} — ${score.runs}/${score.wickets} in ${score.overs} overs.`;
+    const how = ball.dismissed || `b ${bowler}`;
+    return `WICKET! ${name} ${how} — ${score.runs}/${score.wickets} in ${score.overs} overs.`;
   }
   if (ball.extra_type === 'wide') {
     return `Wide from ${bowler}, an extra run — ${score.runs}/${score.wickets}.`;
