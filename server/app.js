@@ -101,6 +101,10 @@ export async function createServer(options = {}) {
   });
 
   app.post('/api/matches/:id/predictions', authenticateToken(db), requireMatch, (req, res) => {
+    const bucket = String(req.body?.bucket || '');
+    if (!BUCKETS.includes(bucket)) {
+      return res.status(400).json({ error: 'bucket must be one of "0-5", "6-10", "11+"' });
+    }
     const latest = getLatestBall(db, req.match.id);
     const matchNumber = latest ? latest.match_number : 1;
     const window = openPredictionWindow(latest, req.match.overs_limit, matchNumber);
@@ -109,10 +113,6 @@ export async function createServer(options = {}) {
     }
     const innings = req.body?.innings !== undefined ? Number(req.body.innings) : window.innings;
     const over = req.body?.over !== undefined ? Number(req.body.over) : window.over;
-    const bucket = String(req.body?.bucket || '');
-    if (!BUCKETS.includes(bucket)) {
-      return res.status(400).json({ error: 'bucket must be one of "0-5", "6-10", "11+"' });
-    }
     if (innings !== window.innings || over !== window.over) {
       return res.status(409).json({
         error: `Predictions for over ${over} are locked — predict over ${window.over} instead`,
