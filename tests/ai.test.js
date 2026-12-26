@@ -8,6 +8,7 @@ test('guardAnswer rejects invented numbers', () => {
   assert.ok(guardAnswer('Virat Kohli has 28 runs.', facts));
   assert.equal(guardAnswer('Virat Kohli has 57 runs.', facts), null);
   assert.equal(guardAnswer('India scored 312/4.', facts), null);
+  assert.equal(guardAnswer('MS Dhoni has 28 runs.', facts), null);
   assert.ok(allowedNumbers(facts).has('28'));
 });
 

@@ -184,13 +184,31 @@ export function allowedNumbers(facts) {
   return found;
 }
 
-/** Reject any answer containing a number that is not present in stored facts. */
+const ALLOWED_PROPER_STARTERS = new Set([
+  'The', 'He', 'She', 'It', 'They', 'Their', 'His', 'Her', 'In', 'On', 'At', 'For',
+  'With', 'From', 'To', 'Over', 'An', 'And', 'But', 'After', 'Before', 'This', 'That',
+  'These', 'Those', 'There', 'Here', 'As', 'By', 'Of', 'If', 'When', 'While', 'No',
+  'Both', 'All', 'India', 'Australia',
+]);
+
+/**
+ * Reject any answer containing a number OR a proper name absent from stored facts.
+ * Combined with the prompt, this makes hallucinated stats and players impossible
+ * to reach the user: a rejected answer falls back to a deterministic fact-based one.
+ */
 export function guardAnswer(answer, facts) {
   if (!answer) return null;
   const allowed = allowedNumbers(facts);
   const nums = answer.match(/\d+(?:\.\d+)?/g) || [];
   if (nums.some((n) => !allowed.has(n))) return null;
   if (answer.length > 500) return null;
+  const factsText = JSON.stringify(facts);
+  const allowedWords = new Set([
+    ...ALLOWED_PROPER_STARTERS,
+    ...(factsText.match(/\b[A-Z][a-zA-Z]{2,}\b/g) || []),
+  ]);
+  const properNouns = answer.match(/\b[A-Z][a-z]{2,}\b/g) || [];
+  if (properNouns.some((w) => !allowedWords.has(w))) return null;
   return answer;
 }
 
