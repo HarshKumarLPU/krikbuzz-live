@@ -114,9 +114,8 @@ With `AI_API_KEY` unset, all features still work using the grounded deterministi
    - Runtime: `Node` (set `NODE_VERSION=22.11` or higher — `node:sqlite` requires Node ≥ 22.5)
    - Build command: `npm install && npm run build`
    - Start command: `npm start`
-   - Instance type: Starter (persistent process; free tier also works but may spin down)
+   - Instance type: `free` in `render.yaml` (no card needed; spins down after ~15 min idle and SQLite lives on ephemeral disk), or `starter` + 1 GB disk at `/app/data` with `DB_PATH=/app/data/krikbuzz.sqlite` for 24/7 uptime and durable data
 3. Add environment variables: `ADMIN_PASSWORD`, `AI_PROVIDER`, `AI_MODEL` (`gemini-flash-lite-latest`), `AI_API_KEY`.
-4. Add a **Persistent Disk** mounted at `/app/data` and set `DB_PATH=/app/data/krikbuzz.sqlite` so scores, predictions and chat survive deploys.
-5. (Optional) Add a Redis instance and set `REDIS_URL` for multi-instance fan-out.
+4. (Optional) Add a Redis instance and set `REDIS_URL` for multi-instance fan-out.
 
-`render.yaml` in the repo contains the same blueprint.
+`render.yaml` in the repo uses the free plan by default; switch `plan` to `starter` and add the disk block for production. To keep the free instance awake, ping `/api/health` every ~10 minutes with a free uptime cron.
