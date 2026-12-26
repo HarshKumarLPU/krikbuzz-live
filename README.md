@@ -111,7 +111,7 @@ With `AI_API_KEY` unset, all features still work using the grounded deterministi
 
 1. Push this repo to GitHub (public).
 2. Render → **New → Web Service → Git** → connect repo.
-   - Runtime: `Node` (set `NODE_VERSION=22.11` or higher — `node:sqlite` requires Node ≥ 22.5)
+   - Runtime: `Node` (set `NODE_VERSION=22.11` **and** `NODE_OPTIONS=--experimental-sqlite` — needed on Node 22.5–22.12; flagless on 22.13+/24)
    - Build command: `npm install && npm run build`
    - Start command: `npm start`
    - Instance type: `free` in `render.yaml` (no card needed; spins down after ~15 min idle and SQLite lives on ephemeral disk), or `starter` + 1 GB disk at `/app/data` with `DB_PATH=/app/data/krikbuzz.sqlite` for 24/7 uptime and durable data

@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22.11
+      - key: NODE_OPTIONS
+        value: --experimental-sqlite
       - key: AI_PROVIDER
         value: gemini
       - key: AI_MODEL
