@@ -30,7 +30,7 @@ async function callLLM({ system, user, maxTokens = 120, timeoutMs = 2500 }) {
     let body;
     let headers;
     if (provider === 'gemini') {
-      const m = model || 'gemini-2.0-flash';
+      const m = model || 'gemini-flash-lite-latest';
       url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
       headers = { 'Content-Type': 'application/json' };
       body = {
@@ -334,12 +334,17 @@ export function generateCommentary(ball, score) {
   return callLLM({
     system: 'Write exactly ONE crisp line of live cricket commentary (max 16 words) about this single delivery. Use only the names and numbers in the delivery JSON. Never invent stats, events, or players. No hashtags, no markdown, no emojis.',
     user: JSON.stringify(deliveryOnly),
-    maxTokens: 60,
-    timeoutMs: 1800,
+    maxTokens: 100,
+    timeoutMs: 3000,
   }).then((text) => {
     const clean = text?.replace(/\s+/g, ' ').replace(/^["']|["']$/g, '').trim();
     const facts = { ...deliveryOnly, ...score };
-    if (!clean || clean.split(/\s+/).length > 24 || !guardAnswer(clean, facts)) {
+    const reason = !clean ? 'empty/timeout'
+      : clean.split(/\s+/).length > 24 ? 'too long'
+        : !guardAnswer(clean, facts) ? 'guard rejected'
+          : null;
+    if (reason) {
+      if (process.env.AI_DEBUG === '1') console.log('[ai:commentary fallback]', reason, clean?.slice(0, 140));
       return { text: fallback, source: 'grounded-template' };
     }
     return { text: clean, source: 'llm' };

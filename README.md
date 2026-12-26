@@ -41,7 +41,7 @@ See `.env.example`. All are optional except that you **must change `ADMIN_PASSWO
 | `ADMIN_SIGNUP_CODE` | Optional server-side code needed to sign up an additional admin |
 | `AI_PROVIDER` | `gemini` (default when key set) or `groq` or `none` |
 | `AI_API_KEY` | LLM key. If unset, the grounded rule engine handles all AI features offline |
-| `AI_MODEL` | Optional model override (`gemini-2.0-flash`, `llama-3.3-70b-versatile`) |
+| `AI_MODEL` | Optional model override (`gemini-flash-lite-latest`, `llama-3.3-70b-versatile`) |
 | `REDIS_URL` | Enables multi-instance WebSocket fan-out via Redis pub/sub |
 | `SIM_INTERVAL_MS` | Base delay between simulated balls (2500 ms; jitter ±200 ms, always < 3000 ms) |
 | `DISABLE_SIMULATOR` | `1` disables the simulator (used by tests) |
@@ -101,9 +101,9 @@ The sign-in modal has **Demo fan** and **Match admin** quick-fill buttons. You c
 Built with Claude Code / OpenCode assistance for scaffolding, UI styling, test design and documentation. Architecture, domain rules, AI grounding guardrails and release checks were reviewed and validated line by line.
 
 **Runtime AI:** optional Gemini (`gemini-2.0-flash`) or Groq (`llama-3.3-70b-versatile`) for:
-1. One-line ball commentary — prompt contains **only that delivery's fields**; output is length-checked and number-guarded, falling back to a deterministic template.
+1. One-line ball commentary — prompt contains **only that delivery's fields**; 3 s timeout, length-checked and number/name-guarded, falling back to a deterministic template on any rejection.
 2. Chat moderation classifier — short timeout (1.1 s), fallback to local abuse rules.
-3. "Ask the match" & innings summary — prompt includes a JSON facts object computed from SQLite; every number in the response must appear in that facts object, otherwise the deterministic grounded answer is used.
+3. "Ask the match" & innings summary — prompt includes a JSON facts object computed from SQLite; every number and proper name in the response must appear in that facts object, otherwise the deterministic grounded answer is used.
 
 With `AI_API_KEY` unset, all features still work using the grounded deterministic engine; no number is ever invented.
 
@@ -115,7 +115,7 @@ With `AI_API_KEY` unset, all features still work using the grounded deterministi
    - Build command: `npm install && npm run build`
    - Start command: `npm start`
    - Instance type: Starter (persistent process; free tier also works but may spin down)
-3. Add environment variables: `ADMIN_PASSWORD`, `AI_PROVIDER`, `AI_API_KEY`.
+3. Add environment variables: `ADMIN_PASSWORD`, `AI_PROVIDER`, `AI_MODEL` (`gemini-flash-lite-latest`), `AI_API_KEY`.
 4. Add a **Persistent Disk** mounted at `/app/data` and set `DB_PATH=/app/data/krikbuzz.sqlite` so scores, predictions and chat survive deploys.
 5. (Optional) Add a Redis instance and set `REDIS_URL` for multi-instance fan-out.
 
