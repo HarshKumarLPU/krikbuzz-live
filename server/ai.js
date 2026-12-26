@@ -20,20 +20,33 @@ export function aiEnabled() {
   return Boolean(apiKey) && (provider === 'gemini' || provider === 'groq');
 }
 
-/** Non-secret diagnostic: reports why an LLM call succeeded or failed. */
+/** Non-secret diagnostic: reports HTTP status/message of a test LLM call. */
 export async function probeLLM() {
   const { provider, apiKey, model } = aiConfig();
   if (!apiKey) return { ok: false, error: 'AI_API_KEY is empty' };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
   try {
-    const res = await callLLM({
-      system: 'Reply with exactly the word OK.',
-      user: 'ping',
-      maxTokens: 20,
-      timeoutMs: 5000,
-    });
-    return { ok: Boolean(res), provider, model: model || null, text: res?.slice(0, 80) || null };
+    let url;
+    let body;
+    let headers;
+    if (provider === 'gemini') {
+      const m = model || 'gemini-flash-lite-latest';
+      url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      headers = { 'Content-Type': 'application/json' };
+      body = { contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }], generationConfig: { maxOutputTokens: 20 } };
+    } else {
+      url = 'https://api.groq.com/openai/v1/chat/completions';
+      headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
+      body = { model: model || 'llama-3.3-70b-versatile', max_tokens: 20, messages: [{ role: 'user', content: 'Reply with OK' }] };
+    }
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, provider, model: model || null, detail: text.slice(0, 300) };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: `${err.name}: ${err.message}`, cause: err.cause?.message || null };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
