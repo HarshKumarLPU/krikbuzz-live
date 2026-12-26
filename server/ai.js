@@ -20,6 +20,23 @@ export function aiEnabled() {
   return Boolean(apiKey) && (provider === 'gemini' || provider === 'groq');
 }
 
+/** Non-secret diagnostic: reports why an LLM call succeeded or failed. */
+export async function probeLLM() {
+  const { provider, apiKey, model } = aiConfig();
+  if (!apiKey) return { ok: false, error: 'AI_API_KEY is empty' };
+  try {
+    const res = await callLLM({
+      system: 'Reply with exactly the word OK.',
+      user: 'ping',
+      maxTokens: 20,
+      timeoutMs: 5000,
+    });
+    return { ok: Boolean(res), provider, model: model || null, text: res?.slice(0, 80) || null };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
 async function callLLM({ system, user, maxTokens = 120, timeoutMs = 2500 }) {
   const { provider, apiKey, model } = aiConfig();
   if (!apiKey || (provider !== 'gemini' && provider !== 'groq')) return null;
