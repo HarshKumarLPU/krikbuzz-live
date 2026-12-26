@@ -37,9 +37,10 @@ export async function listGroqModels() {
 }
 
 /** Non-secret diagnostic: reports HTTP status/message of a test LLM call. */
-export async function probeLLM() {
+export async function probeLLM(override = null) {
   const { provider, apiKey, model } = aiConfig();
   if (!apiKey) return { ok: false, error: 'AI_API_KEY is empty' };
+  const chosen = override || model;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
@@ -47,18 +48,18 @@ export async function probeLLM() {
     let body;
     let headers;
     if (provider === 'gemini') {
-      const m = model || 'gemini-flash-lite-latest';
+      const m = chosen || 'gemini-flash-lite-latest';
       url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`;
       headers = { 'Content-Type': 'application/json' };
       body = { contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }], generationConfig: { maxOutputTokens: 20 } };
     } else {
       url = 'https://api.groq.com/openai/v1/chat/completions';
       headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
-      body = { model: model || 'llama-3.3-70b-versatile', max_tokens: 20, messages: [{ role: 'user', content: 'Reply with OK' }] };
+      body = { model: chosen || 'qwen/qwen3.8-27b', max_tokens: 20, messages: [{ role: 'user', content: 'Reply with OK' }] };
     }
     const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
     const text = await res.text();
-    return { ok: res.ok, status: res.status, provider, model: model || null, detail: text.slice(0, 300) };
+    return { ok: res.ok, status: res.status, provider, model: chosen || null, detail: text.slice(0, 300) };
   } catch (err) {
     return { ok: false, error: `${err.name}: ${err.message}`, cause: err.cause?.message || null };
   } finally {
@@ -84,7 +85,7 @@ async function callLLM({ system, user, maxTokens = 120, timeoutMs = 2500 }) {
         generationConfig: { temperature: 0.2, maxOutputTokens: maxTokens },
       };
     } else {
-      const m = model || 'llama-3.3-70b-versatile';
+      const m = model || 'qwen/qwen3.8-27b';
       url = 'https://api.groq.com/openai/v1/chat/completions';
       headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
       body = {

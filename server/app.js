@@ -67,7 +67,9 @@ export async function createServer(options = {}) {
     const { provider, model } = aiConfig();
     res.json({
       enabled: aiEnabled(), provider, model: model || null,
-      ...(req.query.probe === '1' ? await probeLLM() : {}),
+      ...(req.query.probe === '1' ? await probeLLM(
+        typeof req.query.model === 'string' && /^[a-zA-Z0-9/._-]{1,80}$/.test(req.query.model) ? req.query.model : null
+      ) : {}),
       ...(req.query.models === '1' ? { available: await listGroqModels() } : {}),
     });
   });
