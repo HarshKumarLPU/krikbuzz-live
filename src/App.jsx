@@ -226,6 +226,17 @@ export default function App() {
     };
   }, [loadError, match?.overs_limit, loadState, refreshLeaderboard, flash]);
 
+  function handleAuthError(err) {
+    if (err?.status === 401) {
+      setUser(null);
+      setMyPrediction(null);
+      setAuthOpen(true);
+      flash('Session expired — please sign in again');
+      return true;
+    }
+    return false;
+  }
+
   async function requireUser() {
     if (user) return true;
     setAuthOpen(true);
@@ -241,7 +252,7 @@ export default function App() {
       setMyPrediction(res.prediction);
       flash(`Prediction locked: ${res.prediction.bucket}`);
     } catch (err) {
-      setPredictError(err.message);
+      if (!handleAuthError(err)) setPredictError(err.message);
       loadState().catch(() => {});
     } finally {
       setPredictBusy(false);
@@ -257,7 +268,7 @@ export default function App() {
       setMessages((prev) => prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message].slice(-60));
       return true;
     } catch (err) {
-      setChatError(err.message);
+      if (!handleAuthError(err)) setChatError(err.message);
       return false;
     } finally {
       setChatBusy(false);
@@ -290,7 +301,7 @@ export default function App() {
       await api(`/api/matches/${MATCH_ID}/simulate`, { method: 'POST', body: { count } });
       flash(`Bowled ${count} ball${count > 1 ? 's' : ''}`);
     } catch (err) {
-      flash(err.message);
+      if (!handleAuthError(err)) flash(err.message);
     } finally {
       setSimBusy(false);
     }

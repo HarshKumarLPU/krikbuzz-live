@@ -36,6 +36,7 @@ export async function api(path, { method = 'GET', body, token = getToken(), sign
   let data = null;
   try { data = await res.json(); } catch { /* non-json error */ }
   if (!res.ok) {
+    if (res.status === 401 && token) clearSession();
     const err = new Error(data?.error || `Request failed (${res.status})`);
     err.status = res.status;
     throw err;
