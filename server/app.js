@@ -13,7 +13,7 @@ import {
 } from './auth.js';
 import { attachHub } from './hub.js';
 import { createSimulator } from './simulator.js';
-import { aiConfig, aiEnabled, answerQuestion, buildMatchFacts, moderateChat, probeLLM } from './ai.js';
+import { aiConfig, aiEnabled, answerQuestion, buildMatchFacts, listGroqModels, moderateChat, probeLLM } from './ai.js';
 import { openPredictionWindow, scoreboardFromLatest, BUCKETS } from './scorecard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,7 +65,11 @@ export async function createServer(options = {}) {
   // Safe diagnostic (never exposes the key): lets us confirm the LLM adapter is active.
   app.get('/api/ai/status', async (req, res) => {
     const { provider, model } = aiConfig();
-    res.json({ enabled: aiEnabled(), provider, model: model || null, ...(req.query.probe === '1' ? await probeLLM() : {}) });
+    res.json({
+      enabled: aiEnabled(), provider, model: model || null,
+      ...(req.query.probe === '1' ? await probeLLM() : {}),
+      ...(req.query.models === '1' ? { available: await listGroqModels() } : {}),
+    });
   });
 
   app.post('/api/auth/signup', (req, res) => {

@@ -20,6 +20,22 @@ export function aiEnabled() {
   return Boolean(apiKey) && (provider === 'gemini' || provider === 'groq');
 }
 
+/** Non-secret diagnostic: lists model IDs available on the configured Groq key. */
+export async function listGroqModels() {
+  const { apiKey } = aiConfig();
+  if (!apiKey) return { models: [] };
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(5000),
+    });
+    const data = await res.json();
+    return { status: res.status, models: (data.data || []).map((m) => m.id).slice(0, 40) };
+  } catch (err) {
+    return { error: err.message };
+  }
+}
+
 /** Non-secret diagnostic: reports HTTP status/message of a test LLM call. */
 export async function probeLLM() {
   const { provider, apiKey, model } = aiConfig();
