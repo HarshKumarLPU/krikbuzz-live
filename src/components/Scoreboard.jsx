@@ -10,47 +10,65 @@ function ballChip(ball) {
   return { label: String(ball.runs), cls: 'chip-run' };
 }
 
-export default function Scoreboard({ match, score, recentBalls, battingTeam, bowlingTeam, lastUpdated }) {
+export default function Scoreboard({ match, score, recentBalls, battingTeam, bowlingTeam, stats, lastUpdated }) {
   const oversText = score?.overs || '0.0';
   const lastSix = recentBalls.slice(0, 6).reverse();
+  const topBatter = stats?.topBatter;
+  const topBowler = stats?.topBowler;
 
   return (
     <section className="scoreboard" aria-label="Live scoreboard">
-      <div className="scoreboard-top">
-        <div className="team-block">
-          <span className="team-eyebrow">INNINGS {score?.innings || 1} · {battingTeam}</span>
-          <div className="score-line">
-            <span className="score-runs" aria-label={`${score?.runs ?? 0} runs`}>{score?.runs ?? 0}</span>
-            <span className="score-slash">/</span>
-            <span className="score-wickets" aria-label={`${score?.wickets ?? 0} wickets`}>{score?.wickets ?? 0}</span>
-            <span className="score-overs" aria-label={`${oversText} overs`}>({oversText})</span>
-          </div>
-          <div className="score-meta">
-            <span>CRR <strong>{score?.runRate?.toFixed(2) ?? '0.00'}</strong></span>
-            <span className="dot-sep">·</span>
-            <span>{bowlingTeam} bowling</span>
-            {score?.target && (
-              <>
-                <span className="dot-sep">·</span>
-                <span className="target-chip">Target {score.target}</span>
-              </>
-            )}
+      <div className="cb-score-head">
+        <span className="cb-innings-tag">INNINGS {score?.innings || 1}</span>
+        <span className="cb-vs">{battingTeam} <em>vs</em> {bowlingTeam}</span>
+        <span className="cb-live-pill"><span className="cb-live-dot" /> LIVE</span>
+      </div>
+
+      <div className="cb-score-main">
+        <div className="cb-score-left">
+          <div className="cb-team-name">{battingTeam}</div>
+          <div className="cb-score-line">
+            <span className="cb-runs" aria-label={`${score?.runs ?? 0} runs`}>{score?.runs ?? 0}</span>
+            <span className="cb-slash">/</span>
+            <span className="cb-wickets" aria-label={`${score?.wickets ?? 0} wickets`}>{score?.wickets ?? 0}</span>
+            <span className="cb-overs" aria-label={`${oversText} overs`}>({oversText} ov)</span>
           </div>
         </div>
-        <div className="live-stamp" role="status" aria-live="polite">
-          <span className="pulse-dot" /> LIVE
+        <div className="cb-score-right" role="status" aria-live="polite">
+          <div className="cb-stat"><span>CRR</span><strong>{score?.runRate?.toFixed(2) ?? '0.00'}</strong></div>
+          {score?.target && (
+            <div className="cb-stat cb-target"><span>TARGET</span><strong>{score.target}</strong></div>
+          )}
+          <div className="cb-stat"><span>EXTRAS</span><strong>{stats?.extras?.total ?? 0}</strong></div>
         </div>
       </div>
 
-      <div className="recent-strip" aria-label="Last six deliveries">
-        <span className="recent-label">LAST 6 BALLS</span>
-        <div className="recent-chips">
+      <div className="cb-player-strip">
+        {topBatter && (
+          <div className="cb-player">
+            <span className="cb-player-role">BAT</span>
+            <strong>{topBatter.name}</strong>
+            <span>{topBatter.runs} ({topBatter.ballsFaced})</span>
+          </div>
+        )}
+        {topBowler && (
+          <div className="cb-player">
+            <span className="cb-player-role">BOWL</span>
+            <strong>{topBowler.name}</strong>
+            <span>{topBowler.wickets}/{topBowler.runs} ({topBowler.overs})</span>
+          </div>
+        )}
+      </div>
+
+      <div className="cb-recent" aria-label="Last six deliveries">
+        <span className="cb-recent-label">RECENT BALLS</span>
+        <div className="cb-recent-chips">
           {lastSix.length ? lastSix.map((b) => {
             const c = ballChip(b);
-            return <span key={b.seq} className={`ball-chip ${c.cls}`} title={`${b.batter} ${c.label} off ${b.bowler}`}>{c.label}</span>;
-          }) : <span className="recent-empty">Waiting for first ball…</span>}
+            return <span key={b.seq} className={`cb-ball ${c.cls}`} title={`${b.batter} ${c.label} off ${b.bowler}`}>{c.label}</span>;
+          }) : <span className="cb-recent-empty">Waiting for first ball…</span>}
         </div>
-        {lastUpdated && <span className="recent-time">Updated just now</span>}
+        {lastUpdated && <span className="cb-updated">Updated just now</span>}
       </div>
     </section>
   );

@@ -74,9 +74,12 @@ async function callLLM({ system, user, maxTokens = 120, timeoutMs = 2500 }) {
 export function buildMatchFacts(db, matchId, { innings = null, matchNumber = null } = {}) {
   const match = getMatch(db, matchId);
   if (!match) return null;
-  let balls = db.prepare('SELECT * FROM balls WHERE match_id = ? ORDER BY seq ASC').all(matchId).map((r) => ({ ...r }));
+  // Default to the CURRENT mini-match so stats never mix innings from old loops.
+  const latestOverall = db.prepare('SELECT match_number FROM balls WHERE match_id = ? ORDER BY seq DESC LIMIT 1').get(matchId);
+  const activeMatchNumber = matchNumber ?? latestOverall?.match_number ?? 1;
+  let balls = db.prepare('SELECT * FROM balls WHERE match_id = ? AND match_number = ? ORDER BY seq ASC')
+    .all(matchId, activeMatchNumber).map((r) => ({ ...r }));
   if (innings !== null) balls = balls.filter((b) => b.innings === innings);
-  if (matchNumber !== null) balls = balls.filter((b) => b.match_number === matchNumber);
   const latest = balls.at(-1) || null;
 
   const batting = new Map();
@@ -430,9 +433,12 @@ export function inningsHighlights(balls, match) {
   const highlights = [];
   if (topBat) highlights.push(`${topBat.name} top-scored with ${topBat.runs} off ${topBat.balls} balls (${topBat.fours} fours, ${topBat.sixes} sixes).`);
   if (topBowl && wicketTakers.length) highlights.push(`${topBowl.name} picked up ${topBowl.wickets} wicket${topBowl.wickets === 1 ? '' : 's'} for ${topBowl.runs} runs.`);
-  if (lastWicket) highlights.push(lastWicket.is_wicket && /run out|stumped/i.test(lastWicket.wicket_type || '')
-    ? `Wicket: ${lastWicket.batter} was ${lastWicket.wicket_type} in over ${lastWicket.over_number + 1}.`
-    : `Wicket: ${lastWicket.dismissed || lastWicket.batter} fell to ${lastWicket.bowler} in over ${lastWicket.over_number + 1}.`);
+  if (lastWicket) {
+    const mode = /run out|stumped/i.test(lastWicket.wicket_type || '');
+    highlights.push(mode
+      ? `Wicket: ${lastWicket.batter} was ${lastWicket.wicket_type} in over ${lastWicket.over_number + 1}.`
+      : `Wicket: ${lastWicket.batter} ${lastWicket.dismissed || `b ${lastWicket.bowler}`} in over ${lastWicket.over_number + 1}.`);
+  }
   if (topOver) highlights.push(`Over ${topOver[0] + 1} was the most expensive, yielding ${topOver[1]} runs.`);
   if (biggestBoundary && highlights.length < 3) highlights.push(`${biggestBoundary.batter} hit a ${biggestBoundary.runs} off ${biggestBoundary.bowler}.`);
   if (topBowl && !wicketTakers.length && highlights.length < 3) highlights.push(`${topBowl.name} conceded ${topBowl.runs} runs without taking a wicket.`);

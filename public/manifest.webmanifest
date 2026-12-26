@@ -4,8 +4,8 @@
   "description": "Ball-by-ball live cricket match centre",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1018",
-  "theme_color": "#0b1018",
+  "background_color": "#eef1f5",
+  "theme_color": "#0b2c5e",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

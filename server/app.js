@@ -195,9 +195,15 @@ export async function createServer(options = {}) {
         myPrediction = getPrediction(db, req.match.id, user.id, window.innings, matchNumber, window.over);
       }
     }
+    const facts = buildMatchFacts(db, req.match.id, { innings: latest?.innings ?? 1, matchNumber });
     res.json({
       match: req.match,
       scoreboard: scoreboardFor(db, req.match),
+      stats: {
+        topBatter: facts?.batters?.[0] || null,
+        topBowler: facts?.bowlers?.[0] || null,
+        extras: facts?.extras || null,
+      },
       predictionWindow: window,
       myPrediction,
       chat: getChatSince(db, req.match.id, 0).slice(-50),

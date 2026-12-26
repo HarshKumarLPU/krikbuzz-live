@@ -36,6 +36,7 @@ export default function App() {
   const [user, setUser] = useState(() => getSavedUser());
   const [match, setMatch] = useState(null);
   const [score, setScore] = useState(null);
+  const [stats, setStats] = useState(null);
   const [balls, setBalls] = useState([]);
   const [messages, setMessages] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
@@ -78,6 +79,7 @@ export default function App() {
     const lb = await api(`/api/matches/${MATCH_ID}/leaderboard`);
     setMatch(s.match);
     setScore(s.scoreboard);
+    setStats(s.stats);
     setPredictionWindow(s.predictionWindow);
     setMyPrediction(s.myPrediction);
     setMessages(s.chat || []);
@@ -167,6 +169,9 @@ export default function App() {
             }
             return next;
           });
+          if (msg.seq % 6 === 0) {
+            api(`/api/matches/${MATCH_ID}/state`).then((s) => setStats(s.stats)).catch(() => {});
+          }
           if (msg.is_wicket) {
             flash(`WICKET! ${msg.batter} ${msg.dismissed || 'is out'}`);
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -363,6 +368,7 @@ export default function App() {
                 recentBalls={balls.slice(0, 6)}
                 battingTeam={battingTeam}
                 bowlingTeam={bowlingTeam}
+                stats={stats}
                 lastUpdated={score?.lastUpdated}
               />
             )}
